@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { stored, visit } from "./browser.mjs";
+import { moving, showMoves, stored, visit } from "./browser.mjs";
 import { nearlyLost, nearlyWon, savedGame } from "./samples.mjs";
 
 const KEYS = { L: "ArrowLeft", R: "ArrowRight", U: "ArrowUp", D: "ArrowDown" };
@@ -42,11 +42,23 @@ test("the tiles on the screen are always those of the game", async (t) => {
   assert.deepEqual(tiles, new Game(await saved(page)).cells.filter(Boolean).sort((a, b) => a - b));
 });
 
+for (const animations of [true, false]) {
+  test(`the tiles slide when the device asks for less motion, only the game's own switch stops them: ${animations}`, async (t) => {
+    const { page } = await visit(t, { reduced: true, data: { "2048-games": [savedGame], "2048-settings": { animations } } });
+    await page.click('[data-size="4"]');
+    await page.waitForTimeout(400);
+    const seen = [];
+    for (const key of Object.values(KEYS)) seen.push(...await moving(page, (name) => document.dispatchEvent(new KeyboardEvent("keydown", { key: name })), key));
+    assert.equal(seen.includes("transform"), animations, seen.join());
+  });
+}
+
 test("reaching the goal is celebrated once, and one can keep going", async (t) => {
   const { game, direction } = nearlyWon();
-  const { page, shot, problems } = await visit(t, { query: "?show=confetti", data: { "2048-games": [{ ...game.record(), updatedAt: 1 }] } });
+  const { page, shot, problems } = await visit(t, { query: "?show=confetti", reduced: true, data: { "2048-games": [{ ...game.record(), updatedAt: 1 }] } });
   await page.click('[data-size="3"]');
   await page.keyboard.press(KEYS[direction]);
+  await showMoves(page);
   await page.waitForSelector("#keep-going");
   await shot("won");
   assert.equal((await stored(page, "2048-results"))[0].best, 256);

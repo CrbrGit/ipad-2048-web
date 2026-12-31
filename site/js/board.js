@@ -1,11 +1,11 @@
 // The board on the screen: swipes, keys and moving tiles.
 import { store } from "./store.js";
-import { calm } from "./play.js";
+import { calm } from "./settings.js";
 import { play } from "./sounds.js";
 import { t } from "./texts.js";
 import { ask, el } from "./ui.js";
 
-const KEYS = { ArrowLeft: "L", ArrowRight: "R", ArrowUp: "U", ArrowDown: "D" }, SLIDE = 110, REACH = 22;
+const KEYS = { ArrowLeft: "L", ArrowRight: "R", ArrowUp: "U", ArrowDown: "D" }, SLIDE = 150, REACH = 22;
 /** The look of a tile: larger numbers than those with a colour of their own share the last. */
 export const tileClass = (value) => `tile v${Math.min(value, 8192)} d${String(value).length}`;
 
@@ -37,7 +37,7 @@ export function createBoard(game, host) {
     const before = tiles, step = game.move(direction);
     if (!step) return;
     tiles = new Map();
-    const pause = calm.matches ? 0 : SLIDE;
+    const pause = calm() ? 0 : SLIDE;
     for (const [from, to] of step.paths) {
       const tile = before.get(from), earlier = tiles.get(to);
       place(tile, to);
