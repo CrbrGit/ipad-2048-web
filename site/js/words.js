@@ -1,0 +1,32 @@
+// The texts of this game.
+export const name = "2048";
+export const en = {};
+export const fr = {
+  "10 games": "10 parties",
+  "2048": "2048",
+  "2048 without undoing": "2048 sans annuler",
+  "4096 on one board": "4096 sur une grille",
+  "Best score": "Meilleur score",
+  "Best score: %lld": "Meilleur score : %lld",
+  "Best tile": "Meilleure tuile",
+  "Board": "Grille",
+  "Classic": "Classique",
+  "Date": "Date",
+  "Empty": "Vide",
+  "First 1024": "Premier 1024",
+  "First 2048": "Premier 2048",
+  "First 512": "Premier 512",
+  "Games played": "Parties jouées",
+  "Keep Going": "Continuer",
+  "Moves": "Coups",
+  "No more moves": "Plus aucun coup possible",
+  "Reach %lld": "Atteindre %lld",
+  "Relaxed": "Tranquille",
+  "Row %lld, column %lld: %@": "Ligne %lld, colonne %lld : %@",
+  "Score": "Score",
+  "Score %lld": "Score %lld",
+  "Score %lld, best tile %lld": "Score %lld, meilleure tuile %lld",
+  "Small": "Petite",
+  "Swipe to move all tiles. Two equal ones that meet become one.": "Glissez le doigt pour déplacer toutes les tuiles. Deux tuiles égales qui se rencontrent n'en font plus qu'une.",
+  "You made the tile %lld! You can keep going for more.": "Vous avez obtenu la tuile %lld ! Vous pouvez continuer.",
+};

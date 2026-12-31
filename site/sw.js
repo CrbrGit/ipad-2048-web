@@ -1,0 +1,49 @@
+// Stores the app on the device and serves it from there, online or not.
+// VERSION and FILES are written by scripts/stamp.py. A new version is fetched in the background and used at the next launch.
+const VERSION = "a8ba7d7851a0";
+const FILES = {"board.css": "5600ec645fcd", "icons/icon-180.png": "2489f9dbdc13", "icons/icon-192.png": "3f968a51fd45", "icons/icon-512.png": "0994c6476676", "./": "0293cc50d2cf", "js/board.js": "4c8e3a487f59", "js/celebrate.js": "739f97b636b1", "js/game.js": "7b51ce6f44e8", "js/main.js": "240120cd1828", "js/offline.js": "23f1133684f7", "js/options.js": "4d6ad263ae7d", "js/pages.js": "e0452f62df6b", "js/play.js": "6efeb8ea83a9", "js/random.js": "3c47e8e2c1bc", "js/settings-page.js": "46f997acdcfa", "js/settings.js": "c9687eabf3c4", "js/sounds.js": "51993cde7d0d", "js/store.js": "7faac8114cd2", "js/texts.js": "d6c6947af804", "js/ui.js": "1779d94ea99e", "js/words.js": "cb1c6d837017", "manifest.webmanifest": "692e25564a87", "sounds/finish.wav": "9c30720788de", "sounds/snap.wav": "06fd5cab6c63", "style.css": "be581ff5f8f2"};
+const PREFIX = `2048-web ${self.registration.scope} `;
+const CACHE = PREFIX + VERSION;
+
+self.addEventListener("install", (event) => {
+  event.waitUntil((async () => {
+    // All or nothing: one missing or outdated file keeps the previous version in use. Unchanged files come from that one.
+    const earlier = await Promise.all((await caches.keys()).filter((name) => name.startsWith(PREFIX) && name !== CACHE).map((name) => caches.open(name)));
+    const stored = async (address) => { for (const cache of earlier) { const found = await cache.match(address); if (found) return found; } };
+    const responses = await Promise.all(Object.entries(FILES).map(async ([file, hash]) => {
+      const address = `${file}?v=${hash}`;
+      return [address, await stored(address) ?? await download(file, address, hash)];
+    }));
+    const cache = await caches.open(CACHE);
+    await Promise.all(responses.map(([address, response]) => cache.put(address, response)));
+  })());
+});
+
+/** A cache between server and device may keep old copies for hours, so a changed file has a new address, and code and data are checked. */
+async function download(file, address, hash) {
+  const response = await fetch(address, { cache: "reload" });
+  if (!response.ok) throw new Error(`${file}: ${response.status}`);
+  if (/\.(js|css|json)$/.test(file)) {
+    const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", await response.clone().arrayBuffer()));
+    if (!Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("").startsWith(hash)) throw new Error(`${file} is not the expected version`);
+  }
+  return response;
+}
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil((async () => {
+    for (const name of await caches.keys()) if (name.startsWith(PREFIX) && name !== CACHE) await caches.delete(name);
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener("message", (event) => { if (event.data === "use-now") self.skipWaiting(); });
+
+self.addEventListener("fetch", (event) => {
+  const url = new URL(event.request.url);
+  if (event.request.method !== "GET" || url.origin !== location.origin) return;
+  event.respondWith((async () => {
+    const wanted = event.request.mode === "navigate" ? "./" : event.request;
+    return await (await caches.open(CACHE)).match(wanted, { ignoreSearch: true }) ?? fetch(event.request);
+  })());
+});
